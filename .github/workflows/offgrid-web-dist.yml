@@ -1,0 +1,31 @@
+# Off-Grid: the web editor's built files on branch offgrid-web-dist, so Q's copy of the editor can be taken from git
+name: Web editor files for Q
+on:
+  push:
+    branches: [offgrid-web-dist-build]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  dist:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk@0.22.1,cargo-about@0.9.3
+      - run: trunk build --release
+        working-directory: openecraft
+      - name: Push the files to offgrid-web-dist
+        run: |
+          src=$(git rev-parse --short HEAD)
+          cd openecraft/dist
+          git init -q -b offgrid-web-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Web editor files built from $src"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" offgrid-web-dist
