@@ -14,6 +14,8 @@ pub enum WireLabelKind {
     Cable,
     Number,
     Color,
+    CrossSection,
+    WireType,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -51,6 +53,8 @@ impl WireLabel {
             WireLabelKind::Cable => &wire.cable,
             WireLabelKind::Number => &wire.number,
             WireLabelKind::Color => &wire.color,
+            WireLabelKind::CrossSection => &wire.cross_section,
+            WireLabelKind::WireType => &wire.wire_type,
         }
     }
 
