@@ -13,6 +13,9 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   with a ring where the end is open. The handle follows an end while it is dragged, so
   it shows the moment the connection is made
   ([user interface](docs/user-interface.md)).
+- **Cross-section and wire type as placed wire labels:** a placed wire label can show
+  the cross-section or the wire type of its wire, beside core, cable, wire number and
+  colour. Like the others it reads its text from the wire and moves with it.
 - **DXF downloads out of the search index:** the Docker image of the website sends
   the DXF drawings of the symbols with `X-Robots-Tag: noindex`; a search engine
   fetched each one and listed it as a page it does not index

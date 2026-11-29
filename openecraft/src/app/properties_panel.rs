@@ -17,9 +17,10 @@ fn wire_labels_ui(ui: &mut egui::Ui, labels: &mut Vec<openecraft_core::model::wi
                     let title = |kind| match kind {
                         WireLabelKind::Core => tr("Core"), WireLabelKind::Cable => tr("Cable"),
                         WireLabelKind::Number => tr("Wire number"), WireLabelKind::Color => tr("Colour"),
+                        WireLabelKind::CrossSection => tr("Cross-section"), WireLabelKind::WireType => tr("Wire type"),
                     };
                     egui::ComboBox::from_id_salt("kind").selected_text(title(label.kind)).show_ui(ui, |ui| {
-                        for kind in [WireLabelKind::Core, WireLabelKind::Cable, WireLabelKind::Number, WireLabelKind::Color] {
+                        for kind in [WireLabelKind::Core, WireLabelKind::Cable, WireLabelKind::Number, WireLabelKind::Color, WireLabelKind::CrossSection, WireLabelKind::WireType] {
                             ui.selectable_value(&mut label.kind, kind, title(kind));
                         }
                     });
