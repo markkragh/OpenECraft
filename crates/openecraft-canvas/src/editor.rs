@@ -1462,12 +1462,26 @@ impl Editor {
         }
         // Handles of the ends of the selected wires, dragged alone.
         if self.tool == Tool::Select && editable {
-            for w in prj.pages[page_i].wires.iter().filter(|w| self.selection.contains(&w.id)) {
+            // An end that sits on a connection (a connection point, another wire, a
+            // junction) is filled; an open end is red with a ring. It follows the end
+            // while it is dragged, so the handle shows the moment the connection is made.
+            let page = &prj.pages[page_i];
+            let open = if page.wires.iter().any(|w| self.selection.contains(&w.id)) { openecraft_core::netlist::open_wire_ends(prj, page) } else { Vec::new() };
+            let dragged = matches!(self.drag, Drag::End { .. });
+            for w in page.wires.iter().filter(|w| self.selection.contains(&w.id)) {
                 if w.bend.is_some() { painter.circle_stroke(self.w2s(rect, w.point_at(0.5)), 4.0, Stroke::new(1.5, pal.selected)); }
                 for q in [w.a, w.b] {
-                    let r = Rect::from_center_size(self.w2s(rect, q), vec2(7.0, 7.0));
-                    painter.rect_filled(r, 0.0, pal.canvas);
-                    painter.rect_stroke(r, 0.0, Stroke::new(1.5, pal.selected), egui::StrokeKind::Inside);
+                    let at = self.w2s(rect, q);
+                    let r = Rect::from_center_size(at, vec2(7.0, 7.0));
+                    if openecraft_core::netlist::end_is_open(&open, w.id, q) {
+                        painter.rect_filled(r, 0.0, pal.canvas);
+                        painter.rect_stroke(r, 0.0, Stroke::new(1.5, pal.error), egui::StrokeKind::Inside);
+                        painter.circle_stroke(at, 9.0, Stroke::new(1.5, pal.error));
+                    } else {
+                        painter.rect_filled(r, 0.0, pal.selected);
+                        painter.rect_stroke(r, 0.0, Stroke::new(1.5, pal.selected), egui::StrokeKind::Inside);
+                        if dragged { painter.circle_stroke(at, 9.0, Stroke::new(1.5, pal.selected)); }
+                    }
                 }
             }
         }
