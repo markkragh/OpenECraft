@@ -353,6 +353,11 @@ pub fn open_wire_ends(prj: &Project, page: &Page) -> Vec<(u64, P)> {
     open
 }
 
+/// Whether the end at `q` of wire `id` is among the open ends ([`open_wire_ends`]).
+pub fn end_is_open(open: &[(u64, P)], id: u64, q: P) -> bool {
+    open.iter().any(|(w, e)| *w == id && e.key() == q.key())
+}
+
 /// Wire ends with the number of connections there: wires ending or passing, pins.
 fn end_counts(prj: &Project, page: &Page) -> HashMap<(i64, i64), (P, usize)> {
     if contacts::enabled(prj,page) {return contacts::counts(prj,page);}
