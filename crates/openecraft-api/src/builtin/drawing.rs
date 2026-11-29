@@ -331,6 +331,7 @@ pub static COMMANDS: &[Spec] = &[
             param("from", Kind::Str, tr_const!("Connection point TAG:PIN, e.g. -K1:A1")),
             param("to", Kind::Str, tr_const!("Connection point TAG:PIN, e.g. -K1:A1")),
             JUNCTION_POLICY,
+            optional("straight", Kind::Bool, tr_const!("Draw a straight wire or one with a single corner when there is no free path (it may run through symbols and join other nets)")),
         ],
         run: route,
     },
@@ -1261,9 +1262,15 @@ fn route(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let i = editable(prj, a.req("page"))?;
     let (from, to) = wire_ends(&symbols, &prj.pages[i], a.req("from"), a.req("to"))?;
     let area = openecraft_core::frame::of_page(prj, i).area();
-    let path = routing::route(&prj.symbol_table(), &prj.pages[i], area, from, to);
-    let ids = push_path(prj, i, &path,wire_policy(a.str("junction_policy").unwrap_or("inherit"))?);
-    Ok(json!({ "ids": ids, "points": path.into_iter().map(xy).collect::<Vec<_>>() }))
+    let policy = wire_policy(a.str("junction_policy").unwrap_or("inherit"))?;
+    // No silent straight line: it could run through symbols and join other nets.
+    let (path, routed) = match routing::find_route(&symbols, &prj.pages[i], area, from, to) {
+        Some(path) => (path, true),
+        None if a.flag("straight") => (routing::straight(from, to), false),
+        None => return Err(tr_fmt!("No free path from {} to {}: nothing was drawn", a.req("from"), a.req("to"))),
+    };
+    let ids = push_path(prj, i, &path, policy);
+    Ok(json!({ "ids": ids, "points": path.into_iter().map(xy).collect::<Vec<_>>(), "routed": routed }))
 }
 
 fn autoconnect(prj: &mut Project, a: &Args) -> Result<Value, String> {

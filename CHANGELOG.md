@@ -5,6 +5,9 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
 
 ## [0.1.4] - unreleased
 
+- **The router says when there is no way:** `route` no longer draws a straight wire
+  through symbols and other wires when it finds no free path; it reports that nothing
+  was drawn. `straight: true` asks for the direct wire on purpose.
 - **DXF downloads out of the search index:** the Docker image of the website sends
   the DXF drawings of the symbols with `X-Robots-Tag: noindex`; a search engine
   fetched each one and listed it as a page it does not index

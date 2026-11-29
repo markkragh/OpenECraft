@@ -222,6 +222,18 @@ fn route_does_not_run_along_wires() {
 }
 
 #[test]
+fn find_route_gives_none_where_route_falls_back() {
+    let mut prj = Project::default();
+    // Wire ends on all four grid points beside 20 / 40 mm close it in.
+    for (a, b) in [((16., 40.), (8., 40.)), ((24., 40.), (32., 40.)), ((20., 36.), (20., 28.)), ((20., 44.), (20., 52.))] {
+        wire(&mut prj, p(a.0, a.1), p(b.0, b.1));
+    }
+    let (a, b) = (p(20., 40.), p(100., 60.));
+    assert_eq!(find_route(&prj.symbol_table(), &prj.pages[0], area(), a, b), None);
+    assert_eq!(route(&prj.symbol_table(), &prj.pages[0], area(), a, b), straight(a, b));
+}
+
+#[test]
 fn straight_route_is_one_segment() {
     let prj = Project::default();
     assert_eq!(route(&prj.symbol_table(), &prj.pages[0], area(), p(20.0, 40.0), p(60.0, 40.0)), vec![p(20.0, 40.0), p(60.0, 40.0)]);

@@ -924,3 +924,22 @@ fn a_wire_added_in_line_with_another_joins_it() {
     assert_eq!(wires.len(), 1);
     assert_eq!((wires[0].a.x, wires[0].b.x), (20.0, 100.0));
 }
+
+#[test]
+fn route_draws_nothing_when_there_is_no_free_path() {
+    let mut s = new_session();
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 100, "y": 100, "tag": "-K1" })).unwrap();
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 200, "y": 100, "tag": "-K2" })).unwrap();
+    // Wire ends on every free grid point beside -K1:A2 (100 / 104 mm) close it in.
+    for pts in [[[96, 104], [88, 104]], [[104, 104], [112, 104]], [[100, 108], [100, 116]]] {
+        run(&mut s, "add_wire", json!({ "page": "1", "points": pts })).unwrap();
+    }
+    let wires = s.project().unwrap().pages[0].wires.len();
+    let err = run(&mut s, "route", json!({ "page": "1", "from": "-K2:A2", "to": "-K1:A2" })).unwrap_err();
+    assert_eq!(err, "No free path from -K2:A2 to -K1:A2: nothing was drawn");
+    assert_eq!(s.project().unwrap().pages[0].wires.len(), wires, "no wire was added");
+    // Asked for, the straight line is drawn and marked as not routed.
+    let straight = run(&mut s, "route", json!({ "page": "1", "from": "-K2:A2", "to": "-K1:A2", "straight": true })).unwrap();
+    assert_eq!(straight["routed"], false);
+    assert!(!straight["ids"].as_array().unwrap().is_empty());
+}
