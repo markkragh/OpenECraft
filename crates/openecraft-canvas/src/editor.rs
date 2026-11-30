@@ -2425,27 +2425,35 @@ impl Editor {
         }
         if resp.clicked_by(PointerButton::Primary) {
             if let Some(w) = world {
-                let hit = self.hit(prj, page_i, w);
-                if let (true, Some(link)) = (self.gestures.held(Role::OpenLink, mods), hit.and_then(|id| prj.pages[page_i].texts.iter().find(|t| t.id == id)).map(|t| t.link.trim().to_string()).filter(|l| !l.is_empty())) {
-                    if openecraft_parts::api::is_web_link(&link) {
-                        out.open_url = Some(link);
-                    } else {
-                        out.message = Some(tr("Only web and e-mail addresses (http, https, mailto) are links").to_string());
-                    }
-                    return;
-                }
-                if self.gestures.held(Role::OpenLink, mods) {
-                    if let Some(target) = self.link_at(prj, idx, page_i, w) {
-                        out.goto = Some(target);
-                        return;
-                    }
-                }
-                self.select_at(prj, page_i, w, shift);
+                self.click_at(prj, idx, page_i, w, mods, shift, out);
             }
         }
         if self.gestures.double_clicked(MouseAction::OpenProperties, resp, mods) && !self.selection.is_empty() {
             out.open_properties = true;
         }
+    }
+
+    /// A click of the select tool: with the link key a text's link or a cross reference is
+    /// followed, otherwise the item under the pointer is selected.
+    #[allow(clippy::too_many_arguments)]
+    fn click_at(&mut self, prj: &Project, idx: &Index, page_i: usize, w: P, mods: egui::Modifiers, shift: bool, out: &mut CanvasOutput) {
+        let link_key = self.gestures.held(Role::OpenLink, mods);
+        let hit = self.hit(prj, page_i, w);
+        if let (true, Some(link)) = (link_key, hit.and_then(|id| prj.pages[page_i].texts.iter().find(|t| t.id == id)).map(|t| t.link.trim().to_string()).filter(|l| !l.is_empty())) {
+            if openecraft_parts::api::is_web_link(&link) {
+                out.open_url = Some(link);
+            } else {
+                out.message = Some(tr("Only web and e-mail addresses (http, https, mailto) are links").to_string());
+            }
+            return;
+        }
+        if link_key {
+            if let Some(target) = self.link_at(prj, idx, page_i, w) {
+                out.goto = Some(target);
+                return;
+            }
+        }
+        self.select_at(prj, page_i, w, shift);
     }
 }
 
