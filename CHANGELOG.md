@@ -16,6 +16,10 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
 - **Cross-section and wire type as placed wire labels:** a placed wire label can show
   the cross-section or the wire type of its wire, beside core, cable, wire number and
   colour. Like the others it reads its text from the wire and moves with it.
+- **Cross references are followed in the editor:** Ctrl + click on a cross reference
+  (the key that opens links) opens the page it names; the reference of an interruption
+  point selects and centres its counterpart. While the key is held, the pointer is a
+  hand over a cross reference. Until now only the PDF export linked them.
 - **DXF downloads out of the search index:** the Docker image of the website sends
   the DXF drawings of the symbols with `X-Robots-Tag: noindex`; a search engine
   fetched each one and listed it as a page it does not index
