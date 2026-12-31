@@ -2178,7 +2178,7 @@ impl Editor {
         let pointer_end = world.and_then(|w| self.wire_end_hit(prj, page_i, w)).is_some();
         let pointer_turn = ptr.is_some_and(|s| self.turn_handle(prj, page_i, rect).is_some_and(|(_, h, _)| h.distance(s) <= TURN_HANDLE_HIT));
         let pointer_grip = world.filter(|_| !pointer_turn).and_then(|w| self.grip_hit(prj, page_i, w)).map(|(id, g)| (g, grips::frame_angle(&prj.pages[page_i], id)));
-        self.cursor(ui, prj.pages[page_i].id, mouse_at, editable, pointer_hit, (pointer_prop.is_some(), pointer_end, pointer_grip, pointer_turn));
+        self.cursor(ui, prj.pages[page_i].id, mouse_at, editable, pointer_hit, (pointer_prop.is_some(), pointer_end, pointer_grip, pointer_turn, mouse_at.is_some_and(|w| self.arrow_at(prj, page_i, w).is_some())));
 
         // ------------------------------------------------------------ drawing
         self.update_textures(ui.ctx(), prj, page_i);
@@ -3780,7 +3780,7 @@ impl Editor {
     /// of a selected symbol (`prop_hit`) and the ends of selected wires (`end_hit`),
     /// crosshair for the drawing tools.
     #[allow(clippy::too_many_arguments)]
-    fn cursor(&self, ui: &egui::Ui, page_id: u64, world: Option<P>, editable: bool, hit: Option<u64>, (prop_hit, end_hit, grip, turn): (bool, bool, Option<(Grip, f32)>, bool)) {
+    fn cursor(&self, ui: &egui::Ui, page_id: u64, world: Option<P>, editable: bool, hit: Option<u64>, (prop_hit, end_hit, grip, turn, arrow): (bool, bool, Option<(Grip, f32)>, bool, bool)) {
         let Some(w) = world else { return };
         // A grip tells that it resizes and the turning handle that it turns, also with
         // the crosshair over the whole canvas.
@@ -3796,7 +3796,7 @@ impl Editor {
             return;
         }
         // With the key that opens links held, a cross reference tells that a click follows it.
-        if matches!((&self.tool, &self.drag), (Tool::Select, Drag::None)) && self.gestures.held(Role::OpenLink, ui.input(|i| i.modifiers)) && (self.linked_page(page_id, w).is_some() || self.arrow_at(prj, page_i, w).is_some()) {
+        if matches!((&self.tool, &self.drag), (Tool::Select, Drag::None)) && self.gestures.held(Role::OpenLink, ui.input(|i| i.modifiers)) && (self.linked_page(page_id, w).is_some() || arrow) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
             return;
         }
