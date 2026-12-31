@@ -1673,7 +1673,7 @@ impl Editor {
     /// of a contact (0 for references to other devices).
     pub fn link_at(&self, prj: &Project, idx: &Index, page_i: usize, q: P) -> Option<(usize, u64)> {
         let page = &prj.pages[page_i];
-        let target = self.linked_page(page.id, q)?;
+        let Some(target) = self.linked_page(page.id, q) else { return Self::arrow_link(prj, idx, page_i, self.arrow_at(prj, page_i, q)?) };
         // The references of one text touch: the one under the pointer wins over one within the tolerance.
         let counterpart = [0.0, self.link_tolerance()].into_iter().find_map(|tol| {
             page.symbols.iter().find_map(|s| {
@@ -1683,6 +1683,18 @@ impl Editor {
             })
         });
         Some(counterpart.unwrap_or((target, 0)))
+    }
+
+    /// The interruption point drawn at `q`: its arrow and its name lead on like its cross reference.
+    fn arrow_at<'a>(&self, prj: &'a Project, page_i: usize, q: P) -> Option<&'a SymbolInst> {
+        let id = self.hit(prj, page_i, q)?;
+        prj.pages[page_i].symbols.iter().find(|s| s.id == id && prj.symbol(&s.sym).is_some_and(|d| s.func(&d).is_interruption()))
+    }
+
+    /// Where the arrow of an interruption point leads: its counterpart, or the first of several.
+    fn arrow_link(prj: &Project, idx: &Index, page_i: usize, s: &SymbolInst) -> Option<(usize, u64)> {
+        let def = prj.symbol(&s.sym)?;
+        render::symbol_targets(prj, idx, page_i, &def, s).first().map(|&(_, page, id)| (page, id))
     }
 
     /// Hit test: returns the id of the item under `q` (world), preferring texts and
@@ -2378,12 +2390,19 @@ impl Editor {
         }
         // Handles of the ends of the selected wires, dragged alone.
         if self.tool == Tool::Select && editable {
-            for w in prj.pages[page_i].wires.iter().filter(|w| self.selection.contains(&w.id)) {
+            // A connected end is filled; an open one is red with a ring. The project changes live
+            // while an end is dragged, so the handle shows the moment the connection is made.
+            let page = &prj.pages[page_i];
+            let open = if page.wires.iter().any(|w| self.selection.contains(&w.id)) { openecraft_core::netlist::open_wire_ends(prj, page) } else { Vec::new() };
+            for w in page.wires.iter().filter(|w| self.selection.contains(&w.id)) {
                 if w.bend.is_some() { painter.circle_stroke(self.w2s(rect, w.point_at(0.5)), 4.0, Stroke::new(1.5, pal.selected)); }
                 for q in [w.a, w.b] {
-                    let r = Rect::from_center_size(self.w2s(rect, q), vec2(grip, grip));
-                    painter.rect_filled(r, 0.0, pal.canvas);
-                    painter.rect_stroke(r, 0.0, Stroke::new(1.5, pal.selected), egui::StrokeKind::Inside);
+                    let at = self.w2s(rect, q);
+                    let r = Rect::from_center_size(at, vec2(grip, grip));
+                    let loose = open.iter().any(|(id, e)| *id == w.id && e.key() == q.key());
+                    painter.rect_filled(r, 0.0, if loose { pal.canvas } else { pal.selected });
+                    painter.rect_stroke(r, 0.0, Stroke::new(1.5, if loose { pal.error } else { pal.selected }), egui::StrokeKind::Inside);
+                    if loose { painter.circle_stroke(at, grip * 0.5 + 5.0, Stroke::new(1.5, pal.error)); }
                 }
             }
         }
@@ -3777,7 +3796,7 @@ impl Editor {
             return;
         }
         // With the key that opens links held, a cross reference tells that a click follows it.
-        if matches!((&self.tool, &self.drag), (Tool::Select, Drag::None)) && self.gestures.held(Role::OpenLink, ui.input(|i| i.modifiers)) && self.linked_page(page_id, w).is_some() {
+        if matches!((&self.tool, &self.drag), (Tool::Select, Drag::None)) && self.gestures.held(Role::OpenLink, ui.input(|i| i.modifiers)) && (self.linked_page(page_id, w).is_some() || self.arrow_at(prj, page_i, w).is_some()) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
             return;
         }

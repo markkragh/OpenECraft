@@ -1163,13 +1163,19 @@ pub const REROUTE: Costs = Costs { step: 10, bend: 12, jump: 15 };
 /// other connection points, wire ends and running along other wires (crossing them
 /// is allowed). Falls back to a single corner when there is no such path.
 pub fn route(symbols: &Symbols, page: &Page, area: R, a: P, b: P) -> Vec<P> {
-    search(symbols, page, area, a, b, SQUARE).unwrap_or_else(|| {
+    find_route(symbols, page, area, a, b).unwrap_or_else(|| {
         if a.x == b.x || a.y == b.y {
             vec![a, b]
         } else {
             vec![a, p(b.x, a.y), b]
         }
     })
+}
+
+/// The path of [`route`], or `None` when none keeps clear of symbols, other connection points
+/// and wire ends: the single corner in its place could run through symbols and join other nets.
+pub fn find_route(symbols: &Symbols, page: &Page, area: R, a: P, b: P) -> Option<Vec<P>> {
+    search(symbols, page, area, a, b, SQUARE)
 }
 
 pub fn search(symbols: &Symbols, page: &Page, area: R, a: P, b: P, costs: Costs) -> Option<Vec<P>> {

@@ -1733,6 +1733,8 @@ fn ctrl_click_on_a_cross_reference_leads_to_the_counterpart() {
     let area = render::interruption_text_bounds(&prj, &idx, 0, &def, &s).into_iter().find(|t| t.0 == render::IntrText::Xref).unwrap().1;
     assert_eq!(ed.link_at(&prj, &idx, 0, area.center()), Some((1, 8)), "the reference names the counterpart on page 2");
     assert_eq!(ed.link_at(&prj, &idx, 0, p(300.0, 200.0)), None, "nothing beside it");
+    let arrow = ops::item_bounds(&prj.symbol_table(), &prj.pages[0], 7).unwrap().center();
+    assert_eq!(ed.link_at(&prj, &idx, 0, arrow), Some((1, 8)), "the arrow itself leads on too");
 
     let at = ed.w2s(SCREEN, area.center());
     let press = |ed: &mut Editor, prj: &mut Project, modifiers: Modifiers| {

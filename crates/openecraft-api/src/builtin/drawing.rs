@@ -3029,7 +3029,9 @@ fn route(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let i = editable(prj, a.req("page"))?;
     let (from, to) = wire_ends(prj, &symbols, &prj.pages[i], a.req("from"), a.req("to"))?;
     let area = openecraft_core::frame::of_page(prj, i).area();
-    let path = routing::route(&prj.symbol_table(), &prj.pages[i], area, from, to);
+    let Some(path) = routing::find_route(&prj.symbol_table(), &prj.pages[i], area, from, to) else {
+        return Err(tr_fmt!("No free path from {} to {}: nothing was drawn", a.req("from"), a.req("to")));
+    };
     let ids = push_path(prj, i, &path,wire_policy(a.str("junction_policy").unwrap_or("inherit"))?);
     Ok(json!({ "ids": ids, "points": path.into_iter().map(xy).collect::<Vec<_>>() }))
 }
